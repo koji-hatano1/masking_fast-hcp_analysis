@@ -1,0 +1,168 @@
+#!/bin/bash
+
+# Configuration
+SUBJ_LIST="sub-001 sub-002 sub-003 sub-004 sub-005 sub-006 sub-007 sub-008 sub-009 sub-010"
+
+CONDITIONS=("LogHybrid" "FastSurfer" "FS7" "FS6" "LogStrip")
+
+declare -A ROOTS
+ROOTS=(
+    ["FS6"]="/path/to/processed_data/FS6"
+    ["FS7"]="/path/to/processed_data/FS7"
+    ["FastSurfer"]="/path/to/processed_data/FastSurfer"
+    ["LogStrip"]="/path/to/processed_data/t2log-strip"
+    ["LogHybrid"]="/path/to/processed_data/t2log-hybrid"
+)
+
+# DKT ROI list
+DKT_ROIS="caudalanteriorcingulate caudalmiddlefrontal cuneus entorhinal fusiform inferiorparietal inferiortemporal isthmuscingulate lateraloccipital lateralorbitofrontal lingual medialorbitofrontal middletemporal parahippocampal paracentral parsopercularis parsorbitalis parstriangularis pericalcarine postcentral posteriorcingulate precentral precuneus rostralanteriorcingulate rostralmiddlefrontal superiorfrontal superiorparietal superiortemporal supramarginal transversetemporal insula"
+
+OUT_CSV="all_subjects_dkt_roi_metrics.csv"
+LOG_RUN="roi_metrics_run.log"
+LOG_ERR="roi_metrics_error.log"
+
+: > "$LOG_RUN"
+: > "$LOG_ERR"
+
+echo "Subj,Condition,Hemi,ROI_Name,Thickness,Myelin_BC" > "$OUT_CSV"
+
+log_run() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "$LOG_RUN"
+}
+
+log_err() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] [WARN] $1" >> "$LOG_ERR"
+}
+
+# Return the first matching metric file.
+get_file() {
+    local dir_32k="$1"
+    local subj="$2"
+    local hemi="$3"
+    local metric="$4"
+    local ext="$5"
+
+    local f1="${dir_32k}/${subj}.${hemi}.${metric}.32k_fs_LR.${ext}.gii"
+    local f2="${dir_32k}/${hemi}.${metric}.32k_fs_LR.${ext}.gii"
+
+    if [[ -f "$f1" ]]; then
+        echo "$f1"
+    elif [[ -f "$f2" ]]; then
+        echo "$f2"
+    else
+        echo ""
+    fi
+}
+
+# Return the mean metric value within an ROI.
+calc_val() {
+    local metric_file="$1"
+    local roi_file="$2"
+    local label="$3"
+
+    if [[ ! -f "$metric_file" ]]; then
+        log_err "Missing metric file for ${label}: ${metric_file}"
+        echo "NaN"
+        return
+    fi
+
+    if [[ ! -f "$roi_file" ]]; then
+        log_err "Missing ROI file for ${label}: ${roi_file}"
+        echo "NaN"
+        return
+    fi
+
+    local value
+    value=$(wb_command -metric-stats "$metric_file" -reduce MEAN -roi "$roi_file" 2>>"$LOG_ERR" | tr -d '\n\r ')
+
+    if [[ -z "$value" ]]; then
+        log_err "Metric extraction returned empty value for ${label}: ${metric_file}"
+        echo "NaN"
+    else
+        echo "$value"
+    fi
+}
+
+log_run "Started DKT ROI metric extraction"
+echo ">>> Extracting DKT ROI metrics using wb_command..."
+
+for SUBJ in $SUBJ_LIST; do
+    log_run "Subject started: ${SUBJ}"
+
+    for COND in "${CONDITIONS[@]}"; do
+        ROOT="${ROOTS[$COND]}"
+        DIR_32K="${ROOT}/${SUBJ}/MNINonLinear/fsaverage_LR32k"
+
+        if [[ ! -d "$DIR_32K" ]]; then
+            log_err "Missing fsLR32k directory: ${SUBJ} | ${COND} | ${DIR_32K}"
+            continue
+        fi
+
+        for HEMI in L R; do
+            LABEL="${DIR_32K}/${SUBJ}.${HEMI}.aparc.DKTatlas.32k_fs_LR.label.gii"
+
+            if [[ ! -f "$LABEL" ]]; then
+                log_err "Missing DKT label file: ${SUBJ} | ${COND} | ${HEMI} | ${LABEL}"
+                continue
+            fi
+
+            log_run "Processing: ${SUBJ} | ${COND} | ${HEMI}"
+            echo "  Processing: ${SUBJ} | ${COND} | ${HEMI}"
+
+            F_TH=$(get_file "$DIR_32K" "$SUBJ" "$HEMI" "thickness" "shape")
+            F_MYBC=$(get_file "$DIR_32K" "$SUBJ" "$HEMI" "MyelinMap_BC" "func")
+
+            if [[ -z "$F_TH" ]]; then
+                log_err "Thickness file not found: ${SUBJ} | ${COND} | ${HEMI}"
+            fi
+
+            if [[ -z "$F_MYBC" ]]; then
+                log_err "MyelinMap_BC file not found: ${SUBJ} | ${COND} | ${HEMI}"
+            fi
+
+            for NAME in $DKT_ROIS; do
+                TMP_ROI="tmp_roi_${SUBJ}_${COND}_${HEMI}_${NAME}.shape.gii"
+
+                wb_command -gifti-label-to-roi "$LABEL" "$TMP_ROI" -name "$NAME" >/dev/null 2>>"$LOG_ERR"
+
+                if [[ ! -f "$TMP_ROI" ]]; then
+                    log_err "ROI extraction failed: ${SUBJ} | ${COND} | ${HEMI} | ${NAME}"
+                    continue
+                fi
+
+                ROI_SUM=$(wb_command -metric-stats "$TMP_ROI" -reduce SUM 2>>"$LOG_ERR" | tr -d '\n\r ')
+
+                if [[ -z "$ROI_SUM" ]]; then
+                    log_err "ROI size check failed: ${SUBJ} | ${COND} | ${HEMI} | ${NAME}"
+                    rm -f "$TMP_ROI"
+                    continue
+                fi
+
+                if awk -v x="$ROI_SUM" 'BEGIN { exit !(x <= 0) }'; then
+                    log_err "Empty ROI: ${SUBJ} | ${COND} | ${HEMI} | ${NAME}"
+                    rm -f "$TMP_ROI"
+                    continue
+                fi
+
+                V_TH=$(calc_val "$F_TH" "$TMP_ROI" "${SUBJ}|${COND}|${HEMI}|${NAME}|Thickness")
+                V_MYBC=$(calc_val "$F_MYBC" "$TMP_ROI" "${SUBJ}|${COND}|${HEMI}|${NAME}|Myelin_BC")
+
+                if [[ "$V_TH" == "NaN" || "$V_MYBC" == "NaN" ]]; then
+                    log_err "NaN value detected: ${SUBJ} | ${COND} | ${HEMI} | ${NAME} | Thickness=${V_TH} | Myelin_BC=${V_MYBC}"
+                fi
+
+                printf "%s,%s,%s,%s,%s,%s\n" \
+                    "$SUBJ" "$COND" "$HEMI" "$NAME" \
+                    "$V_TH" "$V_MYBC" >> "$OUT_CSV"
+
+                rm -f "$TMP_ROI"
+            done
+        done
+    done
+done
+
+log_run "Finished DKT ROI metric extraction"
+
+echo "Finished! Data saved to ${OUT_CSV}"
+echo "Run log: ${LOG_RUN}"
+echo "Error log: ${LOG_ERR}"
