@@ -273,20 +273,20 @@ Example public directory layout:
     GroupAverage_FastSurfer/
       MNINonLinear/
         fsaverage_LR32k/
-  t2log-strip/
+  LogStrip/
     sub-001/
       T1w/
       MNINonLinear/
         fsaverage_LR32k/
-    GroupAverage_t2log-strip/
+    GroupAverage_LogStrip/
       MNINonLinear/
         fsaverage_LR32k/
-  t2log-hybrid/
+  LogHybrid/
     sub-001/
       T1w/
       MNINonLinear/
         fsaverage_LR32k/
-    GroupAverage_t2log-hybrid/
+    GroupAverage_LogHybrid/
       MNINonLinear/
         fsaverage_LR32k/
 ```

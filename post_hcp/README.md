@@ -66,12 +66,12 @@ The resulting group-average outputs were organized under condition-specific
 
 ```text
 /path/to/processed_data/
-  t2log-hybrid/
-    GroupAverage_t2log-hybrid/
+  LogHybrid/
+    GroupAverage_LogHybrid/
       MNINonLinear/
         fsaverage_LR32k/
-          GroupAverage_t2log-hybrid.thickness.32k_fs_LR.dscalar.nii
-          GroupAverage_t2log-hybrid.MyelinMap_BC.32k_fs_LR.dscalar.nii
+          GroupAverage_LogHybrid.thickness.32k_fs_LR.dscalar.nii
+          GroupAverage_LogHybrid.MyelinMap_BC.32k_fs_LR.dscalar.nii
 ```
 
 Equivalent group-average outputs were generated for FS6, FS7, FastSurfer,
@@ -114,20 +114,20 @@ Example public directory layout:
     GroupAverage_FastSurfer/
       MNINonLinear/
         fsaverage_LR32k/
-  t2log-strip/
+  LogStrip/
     sub-001/
       T1w/
       MNINonLinear/
         fsaverage_LR32k/
-    GroupAverage_t2log-strip/
+    GroupAverage_LogStrip/
       MNINonLinear/
         fsaverage_LR32k/
-  t2log-hybrid/
+  LogHybrid/
     sub-001/
       T1w/
       MNINonLinear/
         fsaverage_LR32k/
-    GroupAverage_t2log-hybrid/
+    GroupAverage_LogHybrid/
       MNINonLinear/
         fsaverage_LR32k/
 ```

@@ -34,9 +34,9 @@ SUMMARY_CSV = os.path.join(WORK_DIR, "figure4_map_summary.csv")
 
 # Reference CIFTI used to restore CIFTI axis information.
 REFERENCE_CIFTI = (
-    "/path/to/processed_data/t2log-hybrid/GroupAverage_t2log-hybrid/"
+    "/path/to/processed_data/LogHybrid/GroupAverage_LogHybrid/"
     "MNINonLinear/fsaverage_LR32k/"
-    "GroupAverage_t2log-hybrid.thickness.32k_fs_LR.dscalar.nii"
+    "GroupAverage_LogHybrid.thickness.32k_fs_LR.dscalar.nii"
 )
 
 # Main and supplementary comparisons.
