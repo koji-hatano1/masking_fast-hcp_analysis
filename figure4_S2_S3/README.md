@@ -1,6 +1,6 @@
 # Figure 4 and Supplementary Figures S2–S3
 
-This folder contains `build_figure4.py`, which generates source CIFTI maps used for Figure 4 and Supplementary Figures S2–S3.
+This folder contains `build_figure4.py`, which generates derived CIFTI maps used for Figure 4 and Supplementary Figures S2–S3.
 
 ## Script
 
