@@ -58,11 +58,11 @@ def log_warning(message):
 # 1. Configuration
 # =========================================================
 INPUT_CSV = "../table2_S1/all_subjects_dkt_roi_metrics.csv"
-OUTPUT_PATH = "./Figure3_Global_Assessment_140mm_300dpi.png"
+OUTPUT_PATH = "./Figure_3.png"
 
 FIGURE_WIDTH_MM = 140.0
 FIGURE_HEIGHT_MM = 80.0
-DPI = 300
+DPI = 600
 
 mm_to_inch = 1 / 25.4
 figure_width = FIGURE_WIDTH_MM * mm_to_inch
