@@ -56,6 +56,8 @@ For the FastSurfer-only configuration, this step is omitted.
 For the LogStrip configuration, the corresponding brain-extracted T1w image
 generated after `t2log-strip` processing is supplied in the same manner.
 
+**Note on Input Format and Compatibility:** In this implementation, `mask.manedit.mgz` contains the intensity-preserved (brain-extracted) T1w image rather than a binary mask. While FastSurfer typically expects a binary format for mask inputs, the underlying FreeSurfer tool (`mri_mask`) treats all non-zero voxels as the mask region; based on this specification, **our direct comparison confirmed that using this intensity-preserved format yields identical outputs to using a binary mask.** Furthermore, maintaining the intensity-preserved format aligns with FreeSurfer’s standard `brainmask.mgz` structure, which ensures data consistency and simplifies future integration with the downstream HCP pipeline.
+
 ---
 
 ## Step 3. Run FastSurfer with the external edit input
