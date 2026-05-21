@@ -354,7 +354,7 @@ for i, ref in enumerate(ref_conditions):
 fig.text(0.01, 0.98, "A", fontsize=10, fontweight="bold", va="top")
 fig.text(0.01, 0.49, "B", fontsize=10, fontweight="bold", va="top")
 
-output_png = os.path.join(output_dir, "Figure2.png")
+output_png = os.path.join(output_dir, "Figure_2.png")
 
 plt.savefig(output_png, dpi=300)
 plt.close()
