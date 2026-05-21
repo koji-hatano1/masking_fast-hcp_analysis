@@ -356,7 +356,7 @@ fig.text(0.01, 0.49, "B", fontsize=10, fontweight="bold", va="top")
 
 output_png = os.path.join(output_dir, "Figure_2.png")
 
-plt.savefig(output_png, dpi=300)
+plt.savefig(output_png, dpi=600)
 plt.close()
 
 logger.info(f"Figure saved: {output_png}")
