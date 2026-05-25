@@ -3,8 +3,7 @@
 This repository provides analysis and documentation scripts used for the
 manuscript:
 
-**“Enabling Stable Cortical Reconstruction in the HCP Pipeline at Standard
-Resolution Using FastSurfer Integration with Hybrid T2w–T1w-based Masking”**
+**“Enabling Stable Cortical Reconstruction in the HCP Pipeline at Standard Resolution Using FastSurfer Integration with Hybrid T2w- and T1w-based Masking”**
 
 The repository documents the processing logic used to compare HCP-style
 cortical reconstruction workflows under standard-resolution conditions,
