@@ -1,24 +1,14 @@
 # FastSurfer Integration into the HCP Pipeline
 
-This document summarizes the integration strategy used to replace the standard
-`recon-all` execution in the HCP FreeSurferPipeline stage with FastSurfer-based
-cortical reconstruction.
+The HCP FreeSurferPipeline stage calls FastSurfer in place of the standard
+FreeSurfer reconstruction. The example below uses LogHybrid. Steps 4–7
+outline the adaptations needed by PostFreeSurfer.
 
-The LogHybrid configuration uses a brain-extracted T1w image generated after
-hybrid T2w- and T1w-based processing with `t2log-hybrid`. This image is placed
-in the FastSurfer subject directory as `mask.manedit.mgz` and applied using the
-FastSurfer `--edits` option.
-
-The same integration framework can be used for related configurations:
-
-- FastSurfer-only: omit the external edit input step.
-- LogStrip: replace the `t2log-hybrid` step with `t2log-strip`, and supply the
-  corresponding brain-extracted T1w image in the same manner.
-
-The examples below show the core integration steps used for the LogHybrid
-configuration. Downstream adaptation steps required to make FastSurfer outputs
-compatible with the HCP pipeline are summarized as an implementation outline,
-rather than distributed as a fully portable drop-in replacement script.
+| Configuration | Input to `--edits` |
+|---|---|
+| FastSurfer | Omit `--edits` |
+| LogStrip | Brain-extracted T1w image from `t2log-strip` |
+| LogHybrid | Brain-extracted T1w image from `t2log-hybrid` |
 
 ---
 
@@ -51,12 +41,9 @@ mri_convert \
     "${mridir}/mask.manedit.mgz"
 ```
 
-For the FastSurfer-only configuration, this step is omitted.
-
-For the LogStrip configuration, the corresponding brain-extracted T1w image
-generated after `t2log-strip` processing is supplied in the same manner.
-
-**Note on Input Format and Compatibility:** In this implementation, `mask.manedit.mgz` contains the intensity-preserved (brain-extracted) T1w image rather than a binary mask. While FastSurfer typically expects a binary format for mask inputs, the underlying FreeSurfer tool (`mri_mask`) treats all non-zero voxels as the mask region; based on this specification, **our direct comparison confirmed that using this intensity-preserved format yields identical outputs to using a binary mask.** Furthermore, maintaining the intensity-preserved format aligns with FreeSurfer’s standard `brainmask.mgz` structure, which ensures data consistency and simplifies future integration with the downstream HCP pipeline.
+The file retains T1w intensities. The mask consists of nonzero voxels.
+For LogStrip, use the corresponding output of `t2log-strip`. Skip this
+step for FastSurfer without external masking.
 
 ---
 
@@ -86,9 +73,6 @@ export PYTHONPATH="$HOME/.local/lib/python3.10/site-packages"
     --threads 4
 ```
 
-The options `--no_cereb` and `--no_hypothal` were used to restrict the run to
-the outputs required for the cortical reconstruction workflow used in this
-study. The processing was performed on CPU with parallel execution enabled.
 
 ---
 
@@ -106,10 +90,6 @@ This step includes:
    under the expected FreeSurfer subject directory.
 4. Generating missing auxiliary segmentation files when required.
 
-These operations are project- and environment-specific and are therefore
-documented here as processing requirements rather than provided as a portable
-script.
-
 ---
 
 ## Step 5. Restore T2w references and identity transforms
@@ -125,10 +105,6 @@ This step includes:
 3. Creating identity transform files for T2w-to-T1w alignment.
 4. Providing transform files expected by downstream HCP processing.
 
-In this implementation, the T2w image is treated as already aligned to the T1w
-space at this stage, and identity transforms are used to maintain consistency
-with the downstream HCP workflow.
-
 ---
 
 ## Step 6. Generate auxiliary HCP-compatible files
@@ -143,10 +119,6 @@ This includes:
 3. Ensuring that FreeSurfer-compatible registration utilities are available.
 4. Computing C-RAS offsets from the reconstructed FreeSurfer volume.
 5. Writing a corresponding C-RAS matrix for downstream surface alignment.
-
-These steps ensure that the FastSurfer-derived reconstruction can be passed to
-the HCP PostFreeSurfer stage without changing the downstream HCP directory
-structure.
 
 ---
 
@@ -166,30 +138,3 @@ This step includes:
 
 These deformed surfaces are required for subsequent HCP-style processing,
 including boundary-based registration and downstream surface-based analyses.
-
----
-
-## Notes on implementation scope
-
-The public repository provides the integration logic and processing outline
-needed to understand how FastSurfer was incorporated into the HCP framework.
-The full compatibility script contains environment-specific path handling,
-project-specific rescue operations, and local workflow assumptions.
-
-For this reason, the complete adaptation script is not distributed as a
-portable drop-in replacement. Additional implementation details are available
-from the corresponding author upon reasonable request.
-
----
-
-## Summary of configurations
-
-| Configuration | External edit input | Reconstruction engine | HCP adaptation |
-|---|---|---|---|
-| FastSurfer | None | FastSurfer | Yes |
-| LogStrip | Brain-extracted T1w image generated after `t2log-strip` processing | FastSurfer with `--edits` | Yes |
-| LogHybrid | Brain-extracted T1w image generated after `t2log-hybrid` processing | FastSurfer with `--edits` | Yes |
-
-The LogHybrid configuration was used as the primary proposed workflow in this
-study. FastSurfer and LogStrip were used as comparison configurations to
-separate the effects of the reconstruction engine and masking strategy.

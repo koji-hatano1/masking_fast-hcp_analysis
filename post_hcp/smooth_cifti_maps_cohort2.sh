@@ -1,52 +1,30 @@
 #!/bin/bash
+# Smooth Cohort 2 cortical maps on individual fsLR32k midthickness surfaces.
 
-# =========================================================
-# Purpose
-# =========================================================
-# This script applies surface-based CIFTI smoothing to cortical thickness,
-# corrected cortical thickness, and bias-corrected myelin maps for all
-# processing conditions used in the manuscript.
-#
-# The smoothing is performed on the HCP 32k fs_LR surface using Workbench
-# `wb_command -cifti-smoothing` and subject-specific midthickness surfaces.
-#
-# This script assumes that HCP-style fs_LR32k outputs have already been
-# generated for each processing condition.
+SUBJ_LIST="$(python3.10 "$(dirname -- "${BASH_SOURCE[0]}")/../subject_ids.py" C2)" || exit 1
 
-# =========================================================
-# Configuration
-# =========================================================
-SUBJ_LIST="sub-001 sub-002 sub-003 sub-004 sub-005 sub-006 sub-007 sub-008 sub-009 sub-010"
-
-CONDITIONS=("FS6" "FS7" "FastSurfer" "LogStrip" "LogHybrid")
+CONDITIONS=("FastSurfer" "LogStrip" "LogHybrid")
 
 FWHM=4
 
-# Maps to be smoothed.
-# thickness and MyelinMap_BC were used in the main analyses.
-# corrThickness is included as an auxiliary HCP-derived thickness map
-# for completeness and downstream compatibility.
 
 declare -A ROOTS
 ROOTS=(
-    ["FS6"]="/path/to/processed_data/FS6"
-    ["FS7"]="/path/to/processed_data/FS7"
-    ["FastSurfer"]="/path/to/processed_data/FastSurfer"
-    ["LogStrip"]="/path/to/processed_data/t2log-strip"
-    ["LogHybrid"]="/path/to/processed_data/t2log-hybrid"
+    ["FastSurfer"]="/mnt/data/Cohort2/FastSurfer"
+    ["LogStrip"]="/mnt/data/Cohort2/LogStrip"
+    ["LogHybrid"]="/mnt/data/Cohort2/LogHybrid"
 )
 
 declare -A TARGETS
 TARGETS=(
     ["thickness"]="thickness_s${FWHM}"
-    ["corrThickness"]="corrThickness_s${FWHM}"
     ["MyelinMap_BC"]="MyelinMap_BC_s${FWHM}"
 )
 
 # =========================================================
 # Main processing
 # =========================================================
-echo ">>> Starting CIFTI smoothing for all manuscript conditions"
+echo ">>> Starting CIFTI smoothing for Cohort 2"
 echo ">>> FWHM: ${FWHM} mm"
 
 for SUBJECT in ${SUBJ_LIST}; do
@@ -89,7 +67,8 @@ for SUBJECT in ${SUBJ_LIST}; do
                 "${FWHM}" "${FWHM}" COLUMN \
                 "${OUT_FILE}" \
                 -left-surface "${SURF_L}" \
-                -right-surface "${SURF_R}"
+                -right-surface "${SURF_R}" \
+                -fwhm
         done
     done
 done

@@ -1,0 +1,47 @@
+# Local results and MRI data (keep source code and README files)
+__pycache__/
+*.py[cod]
+.venv/
+*.log
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.nii
+*.nii.gz
+*.gii
+*.mgz
+*.mgh
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+*.pdf
+*.zip
+*.npy
+*.npz
+*.json
+*.txt
+!requirements.txt
+# Separate legacy validation; retained locally
+/validation_s1200/
+/post_hcp/generate_dkt_labels_for_S1200_Cohort2.sh
+/post_hcp/make_S1200_MSMSulc_cifti_Cohort2.sh
+/post_hcp/s1200_create_and_smooth_cifti_cohort2.sh
+# Generated/legacy output folders
+**/results/
+**/results_common_DKT40JT/
+**/results_manuscript/
+**/DKT_VertexCorrelation_Cohort2/
+**/WholeCortex_Outliers_ConditionSpecific/
+**/tmp/
+.DS_Store
+Thumbs.db
+
+# Archived results retained locally
+/_results_archive/
+
+# Local participant lists and working notes
+/.private/
+/CODE_REVIEW_AND_RERUN.md

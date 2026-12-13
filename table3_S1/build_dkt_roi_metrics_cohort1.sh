@@ -1,17 +1,25 @@
 #!/bin/bash
 
-# Configuration
-SUBJ_LIST="sub-001 sub-002 sub-003 sub-004 sub-005 sub-006 sub-007 sub-008 sub-009 sub-010"
+# Keep CSVs and logs beside this script, independent of the launch directory.
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || exit 1
+cd -- "$SCRIPT_DIR" || exit 1
+command -v wb_command > /dev/null 2>&1 || {
+    echo "wb_command not found" >&2; exit 1
+}
 
-CONDITIONS=("LogHybrid" "FastSurfer" "FS7" "FS6" "LogStrip")
+# Extract unsmoothed mean thickness and MyelinMap_BC for each DKT region in Cohort 1.
+# Use participant- and condition-specific labels.
+
+SUBJ_LIST="$(python3.10 "$(dirname -- "${BASH_SOURCE[0]}")/../subject_ids.py" C1)" || exit 1
+
+CONDITIONS=("FastSurfer" "LogStrip" "LogHybrid" "FS6")
 
 declare -A ROOTS
 ROOTS=(
-    ["FS6"]="/path/to/processed_data/FS6"
-    ["FS7"]="/path/to/processed_data/FS7"
-    ["FastSurfer"]="/path/to/processed_data/FastSurfer"
-    ["LogStrip"]="/path/to/processed_data/t2log-strip"
-    ["LogHybrid"]="/path/to/processed_data/t2log-hybrid"
+    ["FastSurfer"]="/mnt/data/Cohort1/FastSurfer"
+    ["LogStrip"]="/mnt/data/Cohort1/LogStrip"
+    ["LogHybrid"]="/mnt/data/Cohort1/LogHybrid"
+    ["FS6"]="/mnt/data/Cohort1/FS6"
 )
 
 # DKT ROI list
@@ -73,7 +81,10 @@ calc_val() {
     fi
 
     local value
-    value=$(wb_command -metric-stats "$metric_file" -reduce MEAN -roi "$roi_file" 2>>"$LOG_ERR" | tr -d '\n\r ')
+    value=$(wb_command -metric-stats "$metric_file" \
+        -reduce MEAN \
+        -roi "$roi_file" \
+        2>> "$LOG_ERR" | tr -d '\n\r ')
 
     if [[ -z "$value" ]]; then
         log_err "Metric extraction returned empty value for ${label}: ${metric_file}"
@@ -109,8 +120,19 @@ for SUBJ in $SUBJ_LIST; do
             log_run "Processing: ${SUBJ} | ${COND} | ${HEMI}"
             echo "  Processing: ${SUBJ} | ${COND} | ${HEMI}"
 
-            F_TH=$(get_file "$DIR_32K" "$SUBJ" "$HEMI" "thickness" "shape")
-            F_MYBC=$(get_file "$DIR_32K" "$SUBJ" "$HEMI" "MyelinMap_BC" "func")
+            F_TH=$(get_file \
+                "$DIR_32K" \
+                "$SUBJ" \
+                "$HEMI" \
+                "thickness" \
+                "shape")
+
+            F_MYBC=$(get_file \
+                "$DIR_32K" \
+                "$SUBJ" \
+                "$HEMI" \
+                "MyelinMap_BC" \
+                "func")
 
             if [[ -z "$F_TH" ]]; then
                 log_err "Thickness file not found: ${SUBJ} | ${COND} | ${HEMI}"
@@ -123,14 +145,21 @@ for SUBJ in $SUBJ_LIST; do
             for NAME in $DKT_ROIS; do
                 TMP_ROI="tmp_roi_${SUBJ}_${COND}_${HEMI}_${NAME}.shape.gii"
 
-                wb_command -gifti-label-to-roi "$LABEL" "$TMP_ROI" -name "$NAME" >/dev/null 2>>"$LOG_ERR"
+                wb_command -gifti-label-to-roi \
+                    "$LABEL" \
+                    "$TMP_ROI" \
+                    -name "$NAME" \
+                    > /dev/null 2>> "$LOG_ERR"
 
                 if [[ ! -f "$TMP_ROI" ]]; then
                     log_err "ROI extraction failed: ${SUBJ} | ${COND} | ${HEMI} | ${NAME}"
                     continue
                 fi
 
-                ROI_SUM=$(wb_command -metric-stats "$TMP_ROI" -reduce SUM 2>>"$LOG_ERR" | tr -d '\n\r ')
+                ROI_SUM=$(wb_command -metric-stats \
+                    "$TMP_ROI" \
+                    -reduce SUM \
+                    2>> "$LOG_ERR" | tr -d '\n\r ')
 
                 if [[ -z "$ROI_SUM" ]]; then
                     log_err "ROI size check failed: ${SUBJ} | ${COND} | ${HEMI} | ${NAME}"
@@ -138,22 +167,35 @@ for SUBJ in $SUBJ_LIST; do
                     continue
                 fi
 
-                if awk -v x="$ROI_SUM" 'BEGIN { exit !(x <= 0) }'; then
+                if awk -v x="$ROI_SUM" \
+                    'BEGIN { exit !(x <= 0) }'; then
                     log_err "Empty ROI: ${SUBJ} | ${COND} | ${HEMI} | ${NAME}"
                     rm -f "$TMP_ROI"
                     continue
                 fi
 
-                V_TH=$(calc_val "$F_TH" "$TMP_ROI" "${SUBJ}|${COND}|${HEMI}|${NAME}|Thickness")
-                V_MYBC=$(calc_val "$F_MYBC" "$TMP_ROI" "${SUBJ}|${COND}|${HEMI}|${NAME}|Myelin_BC")
+                V_TH=$(calc_val \
+                    "$F_TH" \
+                    "$TMP_ROI" \
+                    "${SUBJ}|${COND}|${HEMI}|${NAME}|Thickness")
+
+                V_MYBC=$(calc_val \
+                    "$F_MYBC" \
+                    "$TMP_ROI" \
+                    "${SUBJ}|${COND}|${HEMI}|${NAME}|Myelin_BC")
 
                 if [[ "$V_TH" == "NaN" || "$V_MYBC" == "NaN" ]]; then
                     log_err "NaN value detected: ${SUBJ} | ${COND} | ${HEMI} | ${NAME} | Thickness=${V_TH} | Myelin_BC=${V_MYBC}"
                 fi
 
                 printf "%s,%s,%s,%s,%s,%s\n" \
-                    "$SUBJ" "$COND" "$HEMI" "$NAME" \
-                    "$V_TH" "$V_MYBC" >> "$OUT_CSV"
+                    "$SUBJ" \
+                    "$COND" \
+                    "$HEMI" \
+                    "$NAME" \
+                    "$V_TH" \
+                    "$V_MYBC" \
+                    >> "$OUT_CSV"
 
                 rm -f "$TMP_ROI"
             done

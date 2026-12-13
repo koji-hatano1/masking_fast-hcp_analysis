@@ -1,331 +1,79 @@
-# hcp_loghybrid_analysis
+# Masking Strategies for FastSurfer Integration into the HCP Pipeline at Standard Resolution
 
-This repository provides analysis and documentation scripts used for the
-manuscript:
+This repository contains the processing, analysis, and figure-generation scripts for the study.
 
-**“Enabling Stable Cortical Reconstruction in the HCP Pipeline at Standard Resolution Using FastSurfer Integration with Hybrid T2w- and T1w-based Masking”**
+## Processing conditions
+All four configurations use the HCP pipeline at 1 mm isotropic resolution. In three configurations, FastSurfer replaces the FreeSurfer 6 reconstruction step.
 
-The repository documents the processing logic used to compare HCP-style
-cortical reconstruction workflows under standard-resolution conditions,
-including FS6, FS7, FastSurfer, LogStrip, and LogHybrid.
-
-The primary proposed workflow is **LogHybrid**, a FastSurfer-based
-HCP-compatible workflow using a brain-extracted T1w image generated after
-hybrid T2w- and T1w-based processing with `t2log-hybrid`.
-
----
+| Configuration | Brain masking and reconstruction | Cohort |
+|---|---|---|
+| FS6 | Standard HCP pipeline with FreeSurfer 6, configured for 1 mm isotropic MRI | 1 |
+| FastSurfer | FastSurfer integrated into the HCP pipeline without an external mask | 1 and 2 |
+| [LogStrip](https://github.com/koji-hatano1/t2log-strip) | FastSurfer with a refined T2w mask applied across the whole brain | 1 and 2 |
+| [LogHybrid](https://github.com/koji-hatano1/t2log-hybrid) | FastSurfer with the T1w mask alone in the region anterior and inferior to the anterior commissure, and the intersection of the T1w and refined T2w masks elsewhere | 1 and 2 |
 
 ## Repository structure
 
-```text
-hcp_loghybrid_analysis/
-├── README.md
-├── dataset/
-│   └── build_master_data.sh
-├── figure1/
-├── figure2/
-├── figure3/
-├── figure4_S2_S3/
-├── hcp_integration/
-│   ├── fastsurfer_hcp_integration.md
-│   └── fs7_hcp_integration.md
-├── post_hcp/
-│   ├── README.md
-│   ├── generate_dkt_labels_for_fastsurfer_based.sh
-│   ├── generate_dkt_labels_for_freesurfer.sh
-│   └── smooth_cifti_maps_all_conditions.sh
-├── table1/
-└── table2_S1/
-```
+| Directory | Purpose |
+|---|---|
+| [pre_hcp/](pre_hcp/) | Select Cohort 2 from HCP Young Adult S1200 and resample T1w and T2w images to 1 mm isotropic resolution. |
+| [hcp_integration/](hcp_integration/fastsurfer_hcp_integration.md) | Outline how FastSurfer was integrated into the HCP pipeline. |
+| [post_hcp/](post_hcp/) | Prepare DKT labels, smoothed CIFTI maps, and group averages. |
+| [dataset/](dataset/) | Assemble subject-level measurements for both cohorts. |
+| [table1/](table1/) | Summarize global cortical measures, surface distances, Dice overlap, and processing times for Cohort 1. |
+| [cohort2/](cohort2/) | Calculate global measures for Cohort 2. |
+| [table2/](table2/) | Calculate within-region vertex-wise correlations of cortical thickness. |
+| [table3_S1/](table3_S1/) | Calculate across-subject correlations of regional mean cortical thickness. |
+| [figure1/](figure1/), [figureS1/](figureS1/) | Show processing configurations and group-level mask differences. |
+| [figure2/](figure2/), [figureS2/](figureS2/) | Overlay individual pial surfaces on T1w images. |
+| [figure3/](figure3/) | Display group averages of unsmoothed, bias-corrected T1w/T2w maps. |
+| [figure4/](figure4/) | Map the percentage of participants with high T1w/T2w outliers at each vertex. |
+| [figure5/](figure5/) | Plot cortical thickness correlations, differences, and Bland–Altman agreement. |
 
----
+## Requirements
 
-## Overview of included scripts
+The study used Ubuntu 22.04, HCP Pipelines 5.0.0, FreeSurfer 6.0.1 and 7.4.1, FastSurfer 2.4.2, FSL 6.0.7.17, Connectome Workbench 2.1.0, and Python 3.10. The Cohort 2 script uses MRtrix3 (`mrgrid`) to resample structural MRI scans.
 
-### `dataset/`
+Required Python packages are NumPy, pandas, SciPy, NiBabel, Matplotlib, Pillow, and Surfplot. Excel export requires openpyxl or XlsxWriter.
 
-Contains scripts used to assemble master analysis tables from HCP-style
-outputs.
+## Participant lists
 
-The main script is:
+List one numeric ID per line in `C1.txt` (10 participants) and `C2.txt` (20 participants). Preserve leading zeros and list order for the case selections in Figures 2 and S2.
+
+Set `MASKING_ID_DIR` to the directory containing both files.
 
 ```bash
-bash dataset/build_master_data.sh
+export MASKING_ID_DIR=/path/to/lists
 ```
-
-This script collects subject-level outputs across processing conditions and
-prepares the master dataset used for quantitative comparisons.
-
-Input data files are not included in this repository.
-
----
-
-### `hcp_integration/`
-
-Contains implementation notes describing how alternative reconstruction
-engines were integrated into the HCP framework.
-
-Included documents:
-
-- `fastsurfer_hcp_integration.md`
-- `fs7_hcp_integration.md`
-
-These documents describe the integration strategy and processing outline.
-They are not intended to serve as fully portable drop-in replacement scripts.
-
----
-
-### `post_hcp/`
-
-Contains post-HCP utility scripts used to prepare cortical maps and DKT
-atlas-based label files.
-
-Included scripts:
-
-- `generate_dkt_labels_for_fastsurfer_based.sh`
-- `generate_dkt_labels_for_freesurfer.sh`
-- `smooth_cifti_maps_all_conditions.sh`
-
-These scripts prepare DKT atlas-based label files and smoothed CIFTI maps
-after HCP-style processing has completed.
-
-For Figure 1, group-average cortical thickness and myelin maps were generated
-using the HCP Pipelines group-average dataset generation utility, such as
-`makeAverageDataset`, applied separately to each processing condition. The
-resulting `GroupAverage_*` outputs were used as visualization source maps.
-
-See `post_hcp/README.md` for details.
-
----
-
-### `table1/`
-
-Contains scripts related to global summary metrics, geometric comparisons,
-Dice overlap, and processing-time summaries used for Table 1.
-
----
-
-### `table2_S1/`
-
-Contains scripts used to generate DKT atlas-based ROI metrics and ROI-wise
-summary tables used for Table 2 and Supplementary Table S1.
-
-The expected input table includes columns such as:
-
-```text
-Subj,Condition,Hemi,ROI_Name,Thickness,Myelin_BC
-```
-
-Actual subject-derived CSV files are not included.
-
----
-
-### `figure1/`
-
-Contains notes related to Figure 1 source maps.
-
-The group-average source maps used for Figure 1 were generated from HCP-style
-`GroupAverage_*` outputs. Final Figure 1 rendering, panel layout, colorbar
-generation, and presentation-level visualization scripts are not included
-because they involve manuscript-specific visualization settings.
-
----
-
-### `figure2/`
-
-Contains the script used to generate Figure 2, showing vertex-wise agreement
-and Bland–Altman bias analyses of cortical thickness between LogHybrid and
-reference pipelines.
-
----
-
-### `figure3/`
-
-Contains the script used to generate Figure 3, showing global and regional
-thickness–myelin associations across processing pipelines.
-
-The expected input is an ROI-level CSV file containing subject, condition,
-hemisphere, ROI name, cortical thickness, and bias-corrected myelin values.
-
----
-
-### `figure4_S2_S3/`
-
-Contains scripts used to generate quantitative source maps for Figure 4 and
-related supplementary analyses, including Supplementary Figures S2 and S3.
-
-The included build script generates source statistical maps such as mean
-differences, Cohen’s dz, mean interaction maps, and signed log-p maps.
-
-Final figure rendering, panel merging, colorbar generation, and
-presentation-level visualization scripts are not included.
-
----
 
 ## Processing overview
 
-A typical processing sequence is:
+Run each script from its corresponding directory.
 
-1. Run HCP-style preprocessing and reconstruction for each processing
-   condition.
-2. Apply post-HCP DKT label preparation and CIFTI smoothing using scripts in
-   `post_hcp/`.
-3. Generate group-average maps using the HCP Pipelines group-average dataset
-   utility, such as `makeAverageDataset`, for Figure 1 visualization source
-   maps.
-4. Assemble quantitative master datasets using scripts in `dataset/`.
-5. Generate table summaries and figure-specific quantitative outputs.
-6. Generate source statistical maps for Figure 4 and supplementary analyses.
+1. Configure local paths and run the HCP-style workflow for each condition.
+2. Prepare DKT labels, cortical maps, and group averages using the [post-HCP scripts](post_hcp/).
+3. Run `build_master_data_cohort1.sh` and `build_master_data_cohort2.sh` in `dataset/`. Table 1 also requires `dataset/runtime_summary.csv` with one row per condition and the columns `Condition`, `FS_sec` (FS-stage time in seconds), and `Total_sec` (total processing time in seconds).
+4. Generate the tables and figures.
 
----
+## Analysis details
 
-## Processing conditions
+Table 2 and the regional analysis for Figure 4 use the same fsaverage-derived [Desikan–Killiany–Tourville (DKT) atlas](https://doi.org/10.3389/fnins.2012.00171) across participants and conditions. The atlas was previously mapped to fsLR32k space using ciftify.
 
-The manuscript compares the following processing conditions:
+**Table 2 and Figure 5.** Use thickness maps smoothed at 4 mm FWHM in fsLR32k space. Match vertices by hemisphere and vertex ID and retain finite, positive values in both maps.
 
-| Condition | Description |
-|---|---|
-| FS6 | Original HCP pipeline using FreeSurfer v6 |
-| FS7 | HCP-compatible workflow using FreeSurfer v7.4.1 |
-| FastSurfer | FastSurfer-based HCP-compatible workflow |
-| LogStrip | FastSurfer-based workflow using `t2log-strip` processing |
-| LogHybrid | FastSurfer-based workflow using `t2log-hybrid` processing |
+**Table 2.** For each participant, calculate the Pearson correlation between LogHybrid and LogStrip thickness values across matched vertices in each of 62 DKT regions (31 per hemisphere). Average the Fisher z-transformed correlations across participants within each cohort and convert the mean back to r.
 
----
+**Table 3 and Supplementary Table S1.** Use participant- and configuration-specific DKT labels to extract regional means from unsmoothed thickness maps. For each region, correlate these means across participants.
 
-## What is included
-
-This repository includes scripts and documentation needed to understand the
-analysis workflow and reproduce the processing logic, assuming the required
-MRI-derived inputs are available locally.
-
-Included materials are:
-
-- Dataset assembly scripts
-- Post-HCP processing utilities
-- Table-generation scripts
-- Figure 2 and Figure 3 plotting scripts
-- Figure 4 source-map generation scripts
-- Integration documentation for FastSurfer and FreeSurfer v7.4.1 workflows
-
----
-
-## What is not included
-
-The following files are not included:
-
-- Raw MRI data
-- Subject-derived CSV files
-- CIFTI, GIFTI, NIfTI, or MGZ outputs
-- Final manuscript figure PNGs
-- PowerPoint or presentation files
-- Figure 1 rendering scripts
-- Figure 4 and Supplementary Figures S2 and S3 rendering and merge scripts
-- Colorbar-generation scripts
-- Manuscript-specific visualization layout scripts
-
-These omitted files either depend on institutional data access, local
-HCP/FastSurfer outputs, or manuscript-specific visualization settings.
-
----
-
-## Required software
-
-The workflow was developed on Ubuntu 22.04.5 LTS using HCP Pipelines 5.0.0,
-FreeSurfer 6.0.1 and 7.4.1, FastSurfer 2.4.2, FSL 6.0.7, Connectome
-Workbench 2.1.0, MSM_HOCR_v3, and Python 3.10.
-
-Python scripts use NumPy, Pandas, SciPy, NiBabel, Matplotlib, and Seaborn.
-
-Some scripts assume that HCP-style directory structures and fsLR32k outputs
-have already been generated.
-
----
-
-## Expected input directory structure
-
-Example public directory layout:
-
-```text
-/path/to/processed_data/
-  FS6/
-    sub-001/
-      T1w/
-      MNINonLinear/
-        fsaverage_LR32k/
-    GroupAverage_FS6/
-      MNINonLinear/
-        fsaverage_LR32k/
-  FS7/
-    sub-001/
-      T1w/
-      MNINonLinear/
-        fsaverage_LR32k/
-    GroupAverage_FS7/
-      MNINonLinear/
-        fsaverage_LR32k/
-  FastSurfer/
-    sub-001/
-      T1w/
-      MNINonLinear/
-        fsaverage_LR32k/
-    GroupAverage_FastSurfer/
-      MNINonLinear/
-        fsaverage_LR32k/
-  LogStrip/
-    sub-001/
-      T1w/
-      MNINonLinear/
-        fsaverage_LR32k/
-    GroupAverage_LogStrip/
-      MNINonLinear/
-        fsaverage_LR32k/
-  LogHybrid/
-    sub-001/
-      T1w/
-      MNINonLinear/
-        fsaverage_LR32k/
-    GroupAverage_LogHybrid/
-      MNINonLinear/
-        fsaverage_LR32k/
-```
-
----
-
-## Notes on reproducibility
-
-The scripts are provided to document the processing logic and analysis workflow
-used in the manuscript. They are not intended to run out-of-the-box without the
-corresponding MRI-derived input files and local HCP/FastSurfer directory
-structure.
-
-Environment-specific paths have been replaced with generic paths such as:
-
-```text
-/path/to/processed_data
-```
-
-Subject identifiers have been replaced with generic labels such as:
-
-```text
-sub-001
-sub-002
-```
-
----
+**Figure 4.** For each participant and configuration, calculate `median + 5 × 1.4826 × MAD` from finite, positive cortical values in the unsmoothed `MyelinMap_BC`. This corresponds to a robust z-score cutoff of 5. At each vertex, report the percentage of the full cohort above the threshold.
 
 ## Data availability
 
-Input MRI-derived data and subject-level measurement files are not included in
-this repository.
+MRI data, participant lists, and individual measurements are not included. If you need the participant lists, contact the corresponding author. Requests are subject to institutional approval and applicable data use terms.
 
-The repository provides the analysis workflow and processing logic. Additional
-implementation details are available from the corresponding author upon
-reasonable request.
-
----
+The common atlas file `fsaverage.aparc.DKT40JT.32k_fs_LR.dlabel.nii` is not bundled with the scripts. For information on obtaining this file, contact the corresponding author.
 
 ## Contact
 
 Koji Hatano  
-Email: koji.hatano1@gmail.com
+koji.hatano1@gmail.com
